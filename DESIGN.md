@@ -1,0 +1,1 @@
+Dark graphite trading desk. Warm amber identifies controls, mint and coral indicate price movement. Inter tabular figures, compact index strip and aligned watchlist rows. Chart first with candlesticks, optional overlays, and a keyboard crosshair. Keep quote and sparkline positions separate on mobile.
