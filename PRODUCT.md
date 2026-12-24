@@ -5,7 +5,7 @@ Marketroom combines Indian market research, historical tests, paper exercises an
 ## Explore the app
 
 - **Markets** displays intraday quotes with timestamps, overlays, technical measures and saved drawing tools.
-- **Opening Lab** compares 10,000 historical stock sessions, visualises the nearest 250 observations, simulates 10,000 scenarios, tests an overnight estimate and records forecasts.
+- **Opening Lab** compares 10,000 historical stock sessions, samples 1,000 or 10,000 paths from 250 matches, trains a neural network, tests an overnight estimate and records forecasts.
 - **Trade journal** tracks recorded positions, fees, net outcomes, stops, calendar statistics and forecast performance. CSV imports and JSON backups use the browser.
 - **Intelligence** compares closing-price models over matched historical intervals. Save estimates before the outcome and review them later.
 - **Trader desk** includes the equity directory, filings, analysis, alerts, rebalancing and cost lots.

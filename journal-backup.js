@@ -12,6 +12,7 @@ export function validateBackup(data){
  if(r.model===true){
   if(!['Wait','Conditional long'].includes(r.decision)||!valid(r.expected,-1e5,1e5)||!valid(r.win,0,100)||typeof r.replay!=='boolean'||!r.cfg)reject()
   const cfg=Object.fromEntries(Object.keys(defaults).map(k=>[k,r.cfg[k]]))
+  if([1000,10000].includes(r.cfg.draws))cfg.draws=r.cfg.draws
   if(!valid(cfg.cash,1,1e9)||!valid(cfg.risk,.01,100)||!valid(cfg.stop,.01,50)||!valid(cfg.target,.01,100)||!valid(cfg.cost,0,20)||!valid(cfg.limit,.01,50))reject()
   return {...row,model:true,savedAt:valid(r.savedAt,1,Date.now())?r.savedAt:undefined,exercise:r.exercise===true,overnight:valid(r.overnight,0,1e10)?r.overnight:undefined,ref:r.symbol+'-'+r.date+'-'+JSON.stringify(cfg),close:valid(r.close,.000001,1e10)?r.close:undefined,status:'Plan',decision:r.decision,cfg,expected:r.expected,win:r.win,replay:r.replay}
  }

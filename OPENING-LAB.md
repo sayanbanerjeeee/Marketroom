@@ -17,9 +17,9 @@ The default-rule audit found no initial filter fills across 3,600 stock sessions
 
 ## Exploring the openings
 
-Select **3D openings** to rotate the history. The horizontal position is the gap from the previous close. The vertical position is the open-to-close return. The depth represents recency. Drag to rotate or choose Front for a straight view. Hover or tap to see the source symbol and date. The left and right arrow keys cycle through the 250 bright observations. The distribution tab returns to the histogram.
+**Price paths** plots opening prices for ten sessions. Hover or use the arrow keys for percentile values. Each draw starts with the selected historical gap, then follows that instrument’s actual consecutive sessions, chaining each intraday return into the following gap. If the next session lies beyond the cutoff, another eligible match starts the next block. All draws contribute to the lines and the CSV. Only 100 background traces are drawn. The decision and sizing use the first open.
 
-The **Opening practice** gap slider asks what would happen at a chosen price. The mean is hidden below 20 matching fills. Select Track paper exercise to compare a hypothetical long against the model's decision, even if the model waits. Outcomes use the actual reported open from the next completed daily bar, including the configured gap filter and costs. These exercises are separate from journal P&L.
+**Neural network** shows the trained 7 → 15 → 1 model and its biases. Select a node to inspect it. The inputs are open, high and low relative to prior close, close and five-day mean relative to a twenty-day average, log relative volume and the daily close return. Training standardises inputs, clips them at five standard deviations and uses 12 epochs of Adam with Huber loss to predict the next opening gap in percentage points. At least 201 bars are required. Up to 800 examples are used. The last 60 are held out chronologically for a frozen-model comparison with zero gap, then the model refits on all eligible examples for the displayed estimate. Test predictions are downloadable. This comparison cannot establish future accuracy. Paper decisions are independent of the neural estimate.
 
 ## What 10,000 means
 
@@ -27,7 +27,7 @@ The comparison set contains the latest 10,000 eligible stock sessions ending on 
 
 Each historical observation pairs features at one close with outcomes from the following session. Features include the 1-, 5- and 20-session log returns divided by recent volatility and the square root of elapsed sessions, the close's location in the day's range and log volatility. Volatility uses the root mean square of the 20 latest daily log returns with a 0.2% floor. Squared distance gives the last two features weights of 2 and 3.
 
-The nearest 250 observations are sampled with replacement 10,000 times. The deterministic seed depends on the instrument and reference date. Each draw keeps the observed gap and intraday high, low and closing returns together. The median and 10th and 90th percentiles describe this empirical distribution. More draws do not generate new evidence.
+The nearest 250 observations are sampled with replacement 1,000 times by default or 10,000 times on request. The deterministic seed depends on the instrument and reference date. Each draw keeps the observed gap and intraday high, low and closing returns together. The median and 10th and 90th percentiles describe this empirical distribution. More draws do not generate new evidence.
 
 ## Rule and scoring
 

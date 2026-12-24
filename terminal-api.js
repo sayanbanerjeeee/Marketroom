@@ -1,4 +1,4 @@
-import {series} from './market.js'
+import {challenge} from './challenge.js'
 import {DatabaseSync} from 'node:sqlite'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
@@ -91,7 +91,7 @@ export function terminal(server){
    if(action==='game'){
     const date=day()
     const history=db.prepare('SELECT points FROM games WHERE name=? AND day=? ORDER BY round').all(user,date)
-    const chart=i=>series({id:parseInt(digest('marketroom:'+date+':'+i).slice(0,6),16),price:101,change:1});const answer=i=>Number(chart(i)[126]>chart(i)[120])
+    const chart=i=>challenge(date,i).prices;const answer=i=>Number(chart(i)[126]>chart(i)[120])
     if(round===history.length&&round<5&&[0,1].includes(choice)){
      const points=answer(round)===choice?100:0
      db.prepare('INSERT INTO games VALUES(?,?,?,?)').run(user,date,round,points);history.push({points})

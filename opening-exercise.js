@@ -18,7 +18,7 @@ export function exercise(out,asset,r,cfg,offset,observed,gap){
  host.innerHTML='<h2>Opening practice</h2><p>Try a hypothetical long at the next open, even if the model waits. This exercise has its own results and never changes your trading balance.</p><div class="between"><label for="whatGap">Test opening gap</label><b></b></div><input id="whatGap" type="range" min="-5" max="5" step=".05" value="0"><div class="between"><small>−5%</small><small>Unchanged</small><small>+5%</small></div><div class="gapResult"></div><p class="exerciseNote"></p><button>Track paper exercise</button>'
  out.querySelector('.opDecision').after(host)
  const input=host.querySelector('input')
- input.value=Math.max(-5,Math.min(5,gap??r.gaps[5000]))
+ input.value=Math.max(-5,Math.min(5,gap??r.gaps[r.gaps.length/2]))
  const draw=()=>{
  const value=+input.value,open=r.anchor.close*(1+value/100)
  const details=exerciseOutcome(open,value,null,cfg)

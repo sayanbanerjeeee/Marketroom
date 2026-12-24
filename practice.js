@@ -1,3 +1,4 @@
+import {online,fetchQuote,stamp,lag} from './quotes.js'
 import {storage as localStorage} from './account.js'
 import {filterPicker} from './directory.js'
 import {check,limits} from './trader-core.js'
@@ -13,14 +14,14 @@ function equity(history,step,updated){
  const path=data.map((n,i)=>(i*600/Math.max(data.length-1,1))+','+y(n)).join(' ')
  const color=data.at(-1)>=initialCash?'var(--green)':'var(--red)'
  return `<div class="equity ${updated?'fresh':''}"><div class="between"><h3>Portfolio value</h3><span>${money(data.at(-1))}</span></div>
- ${data.length<2?'<p>Advance prices to start tracking portfolio changes.</p>':`<svg viewBox="0 0 600 110" role="img" aria-label="Portfolio value by price step" preserveAspectRatio="none">
+ ${data.length<2?`<p>${online?'Refresh quotes':'Advance prices'} to start tracking portfolio changes.</p>`:`<svg viewBox="0 0 600 110" role="img" aria-label="Portfolio value by price step" preserveAspectRatio="none">
  <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".3"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
  <path stroke="#666870" stroke-dasharray="4 5" d="M0 ${y(initialCash)}h600"/><polygon points="0,110 ${path} 600,110" fill="url(#fill)"/><polyline points="${path}" stroke="${color}" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg>
  <div class="between"><span>Step ${step-data.length+1}</span><span>Baseline ₹1,00,000</span><span>Step ${step}</span></div>`}
  </div>`
 }
 function exportTrades(trades,stocks){
- const rows=[['Step','Stock','Side','Quantity','Price INR','Realised P&L INR'],...trades.slice().reverse().map(t=>[Number(t.step),stocks.find(s=>s.symbol===t.symbol)?.symbol||'',t.buy?'Buy':'Sell',Number(t.qty),(t.price/100).toFixed(2),t.buy?'':(t.gain/100).toFixed(2)])]
+ const rows=[['Step','Stock','Side','Quantity','Price INR','Realised P&L INR','Quote UTC'],...trades.slice().reverse().map(t=>[Number(t.step),stocks.find(s=>s.symbol===t.symbol)?.symbol||'',t.buy?'Buy':'Sell',Number(t.qty),(t.price/100).toFixed(2),t.buy?'':(t.gain/100).toFixed(2),t.at?new Date(t.at*1000).toISOString():''])]
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([rows.map(row=>row.join(',')).join('\r\n')],{type:'text/csv'}))
  link.download='Marketroom-paper-trades.csv'
@@ -45,6 +46,29 @@ export function practice(root, stocks, initialIndex = 0, proposal=0) {
   const value=()=>state.cash+Object.values(state.book).reduce((sum,p)=>sum+p.qty*p.price,0)
   state.history??=[value()]
   const find = selector => root.querySelector(selector)
+  let latest,pending=false
+  const usable=q=>q&&!q.snapshot&&!q.stale&&Number.isFinite(q.price)&&q.price>=.01&&Number.isFinite(q.at)&&Date.now()/1000-q.at<5*86400
+  async function refresh(){
+    if(!online)return render()
+    pending=true;latest=null
+    render('Fetching quotes…')
+    const el=find('[data-next]')
+    const list=[selected,...stocks.filter(s=>s!==selected&&state.book[s.symbol]?.qty>0)]
+    const quotes=await Promise.all(list.map(s=>fetchQuote(s.id)))
+    if(!root.contains(el))return
+    pending=false
+    if(localStorage.getItem(key)!==snapshot)return render('Account changed. Reload before continuing.')
+    let missing=0,changed=false
+    quotes.forEach((q,i)=>{
+      if(!usable(q)){missing++;return}
+      const p=state.book[list[i].symbol],price=Math.round(q.price*100)
+      if(p.qty&&p.price!==price)changed=true
+      p.price=price;p.at=q.at
+      if(!i)latest=q
+    })
+    if(changed){state.step++;state.history=[...state.history.slice(-79),value()]}
+    save((latest?'':'Quote unavailable. Orders paused. ')+(missing?'Missing quotes retain the last portfolio marks.':'Quotes updated.'))
+  }
   function save(message) {
     memory = state
     try { localStorage.setItem(key, JSON.stringify(state));snapshot=localStorage.getItem(key) }
@@ -62,14 +86,14 @@ export function practice(root, stocks, initialIndex = 0, proposal=0) {
         <div><span class="muted">Portfolio value</span><h2 style="margin:6px 0">${money(total)}</h2></div>
         <div><span class="muted">Available cash</span><h3 style="margin:6px 0">${money(cash)}</h3></div>
         <div><span class="muted">Total profit / loss</span><h3 style="margin:6px 0">${pnl(total-initialCash)}</h3></div>
-        <div class="row" style="gap:12px;flex-wrap:wrap"><span class="muted">Step ${step}</span><button data-next>Advance prices →</button></div>
+        <div class="row" style="gap:12px;flex-wrap:wrap"><span class="muted">Step ${step}</span><button data-next>${online?'Refresh quotes':'Advance prices →'}</button></div>
       </section>
       <div class="grid paper">
         <form class="panel" style="display:grid;gap:16px;min-width:0;align-content:start">
           <h2>Market order</h2>
           <div class="lookup"><input type="search" aria-label="Search shares" placeholder="Search company, symbol or ISIN"><select aria-label="Stock"></select></div>
-          <small>Order for ${symbol} · ${selected.venue} · Simulated${!selected.close&&selected.id>=16?' · ₹100 example starting price':''}</small>
-          <div class="row between"><strong>${money(quote.price)}</strong><span class="muted">${quote.qty} held</span></div>
+          <small>Order for ${symbol} · ${selected.venue} · ${online?(latest?lag(latest)+' · '+stamp(latest):pending?'Loading quote':'Unavailable'):'Offline simulation'}</small>
+          <div class="row between"><strong>${online&&!latest?'—':money(quote.price)}</strong><span class="muted">${quote.qty} held</span></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
             ${['Buy','Sell'].map(action => `<button type="button" data-side="${action}" aria-pressed="${action===side}" class="${action===side?'primary':''}">${action}</button>`).join('')}
           </div>
@@ -89,8 +113,8 @@ export function practice(root, stocks, initialIndex = 0, proposal=0) {
             }).join('')}</tbody></table></div>` : '<p class="muted">Buy a share with your virtual cash to see it here.</p>'}
           ${equity(state.history,step,message==='Simulated prices updated.')}
           <h3 style="margin-top:24px">Try a round trip</h3>
-          <p class="muted">Write down why you expect the stock to rise and the price that would change your mind. Buy a few shares, then advance prices to test your plan.</p>
-          <p class="muted">Each step randomly moves each price by up to 3%. Sell some or all of your shares and compare your portfolio value with the starting ₹1,00,000.</p>
+          <p class="muted">Write down why you expect the stock to rise and the price that would change your mind. Buy a few shares, then ${online?"refresh quotes":"advance prices"} to test your plan.</p>
+          <p class="muted">${online?'Refresh to revalue holdings using the latest available quotes. Quotes can be delayed or from the previous session.':'Each step randomly moves each price by up to 3%.'} Sell some or all of your shares and compare your portfolio value with the starting ₹1,00,000.</p>
         </section>
       </div>
       <section class="panel" style="margin-top:20px">
@@ -102,22 +126,26 @@ export function practice(root, stocks, initialIndex = 0, proposal=0) {
     find('[type=search]').addEventListener('input',()=>{const sel=find('select');sel.insertBefore(new Option('Choose a match…','',true,true),sel.firstChild);find('[type=submit]').disabled=true})
     const input=find('[type=number]'), status=find('[role=status]')
     status.textContent=message
+    find('[data-next]').disabled=pending
+    find('[type=submit]').disabled=online&&!latest
+    if(pending)root.querySelectorAll('form input, form select, form button, [data-select], [data-reset]').forEach(el=>el.disabled=true)
     input.value=qty
     function update(){
       qty=input.valueAsNumber
       const amount=qty*quote.price
       const valid=Number.isSafeInteger(qty)&&qty>0&&Number.isSafeInteger(amount)
-      find('[data-value]').textContent=valid?money(amount):'—'
+      find('[data-value]').textContent=valid&&(!online||latest)?money(amount):'—'
       input.setCustomValidity(!valid?'Enter a positive whole number.':side==='Buy'&&amount>cash?'Insufficient virtual cash.':side==='Sell'&&qty>quote.qty?'You can only sell shares you hold.':'')
     }
     update()
     input.oninput=()=>{status.textContent='';update()}
-    find('select').onchange=e=>{if(!e.target.value)return;selected=stocks[e.target.value-4];qty=1;render()}
+    find('select').onchange=e=>{if(!e.target.value)return;selected=stocks[e.target.value-4];qty=1;refresh()}
     root.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;render()})
-    root.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selected=stocks[b.dataset.select];side='Sell';qty=1;render();find('[type=number]').focus()})
+    root.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selected=stocks[b.dataset.select];side='Sell';qty=1;refresh()})
     find('form').onsubmit=e=>{
       e.preventDefault()
       update()
+      if(online&&(!usable(latest)||Date.now()-latest.fetchedAt>90000)){status.textContent='Refresh quotes to review your order.';return}
       if(!input.reportValidity())return
       const buy=side==='Buy',amount=qty*quote.price
       const blocked=check(state,symbol,qty,buy,limits())
@@ -132,18 +160,20 @@ export function practice(root, stocks, initialIndex = 0, proposal=0) {
       ticket.showModal()
       ticket.querySelector('[data-confirm]').onclick=()=>{
       ticket.close()
+      if(online&&(!usable(latest)||Date.now()-latest.fetchedAt>90000)){status.textContent='Quote expired. Refresh and review again.';return}
       if(!root.contains(input)||localStorage.getItem(key)!==before||check(state,symbol,qty,buy,limits())){status.textContent='Account or limits changed. Refresh and review again.';return}
       const basis=buy?amount:Math.round(quote.cost*qty/quote.qty)
       state.cash+=buy?-amount:amount
       quote.cost+=buy?basis:-basis
       quote.qty+=buy?qty:-qty
-      trades.unshift({step,symbol,buy,qty,price:quote.price,gain:amount-basis})
+      trades.unshift({step,symbol,buy,qty,price:quote.price,at:latest?.at,gain:amount-basis})
       const receipt=`${buy?'Bought':'Sold'} ${qty} × ${symbol} at ${money(quote.price)} each.`
       qty=1
       save(receipt)
       }
     }
     find('[data-next]').onclick=()=>{
+      if(online)return refresh()
       for(const p of Object.values(book))p.price=Math.max(1,Math.round(p.price*(.97+Math.random()*.06)))
       state.step++
       state.history=[...state.history.slice(-79),value()]
@@ -153,8 +183,8 @@ export function practice(root, stocks, initialIndex = 0, proposal=0) {
     find('[data-reset]').onclick=()=>{
       if(!confirm('Clear all practice trades and restore ₹1,00,000 in virtual cash?'))return
       state=fresh();side='Buy';qty=1
-      save('Practice account reset.')
+      latest=null;save('Practice account reset.');if(online)refresh()
     }
   }
-  render()
+  refresh()
 }

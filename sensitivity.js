@@ -20,6 +20,6 @@ export function sensitivity(box,r,cfg){
  }
  table+='</tr>'
  }
- panel.innerHTML='<h2>Stop and target sensitivity</h2><p>Mean return per fill after costs across the same 10,000 draws. Rows vary the stop and columns vary the target. Your current rule is outlined.</p><div class="scanScroll">'+table+'</tbody></table></div><p>Comparing many rules on the same history can overstate the best result. The grid is exploratory and does not change the decision.</p>'
+ panel.innerHTML='<h2>Stop and target sensitivity</h2><p>Mean return per fill after costs across the same '+r.samples.length.toLocaleString('en-IN')+' draws. Rows vary the stop and columns vary the target. Your current rule is outlined.</p><div class="scanScroll">'+table+'</tbody></table></div><p>Comparing many rules on the same history can overstate the best result. The grid is exploratory and does not change the decision.</p>'
  box.append(panel)
 }

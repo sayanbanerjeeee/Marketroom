@@ -64,7 +64,7 @@ export function comparePanel(box,series,cfg,offset,id,offline){
  const reasons=r.reasons.slice()
  if(!offset&&(cached||offline.some(j=>j>=4&&j<16)||Date.now()-Date.parse(r.anchor.asof+'T16:00:00+05:30')>4*86400000))reasons.unshift('Cached or dated data.')
  plans.push({asset:assets[i],r:{anchor:r.anchor,entry:r.entry,qty:r.qty,avg:r.avg,win:r.win,reasons},cfg,replay:!!offset||cached})
- rows.push({i,symbol:assets[i].symbol,asof:r.anchor.asof,gap:r.gaps[5000],win:r.fills?r.win:null,avg:r.fills?r.avg:null,checks:r.taken.length,prior:r.past,decision:reasons.length?'Wait':'Paper long',reasons:reasons.join(' ')})
+ rows.push({i,symbol:assets[i].symbol,asof:r.anchor.asof,gap:r.gaps[r.gaps.length/2],win:r.fills?r.win:null,avg:r.fills?r.avg:null,checks:r.taken.length,prior:r.past,decision:reasons.length?'Wait':'Paper long',reasons:reasons.join(' ')})
  }catch{rows.push({i,symbol:assets[i].symbol,decision:'Unavailable',reasons:'Insufficient completed history.'})}
  }
  if(task!==run||!host.isConnected)return

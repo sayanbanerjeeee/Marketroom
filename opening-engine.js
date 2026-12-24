@@ -55,7 +55,7 @@ export function simulateOpening(series,id,cfg=defaults,offset=0){
  if(count<10000)throw Error('Only '+count.toLocaleString('en-IN')+' eligible openings. A full run needs 10,000. Refresh data to try again.')
  let seed=Number(anchor.asof.replaceAll('-',''))+id*113
  const random=()=> (seed=seed*16807%2147483647)/2147483647
- const samples=Array.from({length:10000},()=>nearest[Math.floor(random()*nearest.length)])
+ const samples=Array.from({length:cfg.draws===1000?1000:10000},()=>nearest[Math.floor(random()*nearest.length)])
  const gaps=samples.map(s=>s.outcome.gap).sort((a,b)=>a-b)
  const result=evaluate(samples,cfg)
  const prior=own.slice(-61-offset,-1-offset)
@@ -70,11 +70,11 @@ export function simulateOpening(series,id,cfg=defaults,offset=0){
  }
  const taken=checks.filter(x=>x.eligible&&x.actual!=null)
  const past=taken.length?mean(taken.map(x=>x.actual)):null
- const entry=anchor.close*(1+gaps[5000]/100)
+ const entry=anchor.close*(1+gaps[gaps.length/2]/100)
  const qty=Math.floor(Math.min(cfg.cash/(entry*(1+cfg.cost/100)),cfg.cash*cfg.risk/(entry*(cfg.stop+cfg.cost))))
  const reasons=[]
  if(!qty)reasons.push('Risk budget is too small for one unit.')
- if(result.fills<5000)reasons.push('The gap filter skips over half the scenarios.')
+ if(result.fills<samples.length/2)reasons.push('The gap filter skips over half the scenarios.')
  if(result.avg<=.10)reasons.push('Mean net return is at or below 0.10%.')
  if(result.win<50)reasons.push('Fewer than half the fills are profitable.')
  if(taken.length<10)reasons.push('Fewer than 10 comparable signals filled in the recent test.')
